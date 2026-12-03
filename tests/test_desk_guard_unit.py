@@ -40,6 +40,23 @@ class AccountsScopeTests(unittest.TestCase):
         self.assertNotIn("crm-home", scope.pages)
 
 
+class PersonModulesTests(unittest.TestCase):
+    def test_a_person_given_other_modules_only_is_not_an_accounts_user_in_a_company_that_holds_accounts(self):
+        import sys
+        from types import ModuleType
+        from unittest.mock import patch
+
+        user_modules = ModuleType("reckon_saas_platform.user_modules")
+        user_modules.modules_given = Mock(return_value={"crm", "hrms"})
+        user_modules.narrow = lambda keys, given: [k for k in keys if given is None or k in given]
+        with app_modules("desk_guard") as (ctx, (guard,)):
+            ctx.saas.get_company_module_keys.return_value = ["accounts", "crm", "hrms", "distribution"]
+            with patch.dict(sys.modules, {"reckon_saas_platform.user_modules": user_modules}):
+                self.assertIsNone(guard.get_accounts_scope("staff@vendor.example"))  # no redirect to accounts home
+                user_modules.modules_given.return_value = None  # no module list: every module, as before
+                self.assertEqual(guard.get_accounts_scope("staff@vendor.example").company, "Acme")
+
+
 class DeskRouteTests(unittest.TestCase):
     def _run(self, path, **form):
         with app_modules("desk_guard") as (ctx, (guard,)):
