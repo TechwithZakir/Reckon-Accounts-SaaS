@@ -69,7 +69,7 @@ def _sync_user(user: str) -> None:
     }
     current = set(frappe.get_roles(user))
     user_doc = frappe.get_doc("User", user)
-    stale = (current & MANAGED_ROLES) - wanted - _roles_kept_by_other_modules(user, assignments)
+    stale = (current & MANAGED_ROLES) - wanted - _roles_kept_by_other_modules(user, assignments) - _roles_platform_grants(user)
     if stale:
         user_doc.remove_roles(*sorted(stale))
     missing = wanted - current
@@ -80,6 +80,15 @@ def _sync_user(user: str) -> None:
         sync_company_permission(user, next(iter(companies)))
     elif not companies:
         sync_company_permission(user, None)
+
+
+def _roles_platform_grants(user: str) -> set[str]:
+    """Roles the platform grants from this person's assignments (e.g. CRM's shared Sales User): never strip them."""
+    try:
+        from reckon_saas_platform.team import desired_roles
+    except ImportError:  # an older platform
+        return set()
+    return desired_roles(user)
 
 
 def _roles_kept_by_other_modules(user: str, assignments) -> set[str]:
