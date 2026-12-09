@@ -52,6 +52,17 @@
   },
   {
    "type": "Link",
+   "label": "Point of Sale",
+   "link_to": "point-of-sale",
+   "link_type": "Page",
+   "icon": "shopping-cart",
+   "child": 1,
+   "indent": 0,
+   "collapsible": 1,
+   "show_arrow": 0
+  },
+  {
+   "type": "Link",
    "label": "Sales Invoices",
    "link_to": "Sales Invoice",
    "link_type": "DocType",
