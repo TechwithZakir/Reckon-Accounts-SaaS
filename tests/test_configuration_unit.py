@@ -110,7 +110,8 @@ class NavigationTests(unittest.TestCase):
                 elif item["link_type"] == "Report":
                     self.assertIn(item["link_to"], c.ALLOWED_REPORTS)
                 else:
-                    self.assertIn(item["link_to"], c.ALLOWED_PAGES)
+                    # Point of Sale is a page of the POS add-on module, not of ReckonBooks itself.
+                    self.assertIn(item["link_to"], set(c.ALLOWED_PAGES) | set(c.POS_PAGES))
         self.assertEqual(sidebar["items"][0]["link_to"], "accounts-home")
 
     def test_pages_exist_with_matching_roles(self):
