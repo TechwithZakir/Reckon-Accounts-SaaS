@@ -22,7 +22,9 @@ from reckon_saas_platform.tenant_security import (
 )
 
 from reckon_accounts_saas.constants import (
-    COMPANY_DOCTYPES,
+    ALL_COMPANY_DOCTYPES as COMPANY_DOCTYPES,
+)
+from reckon_accounts_saas.constants import (
     MASTER_COMPANY_FIELD,
     OWNED_MASTERS,
     SHARED_OR_OWNED_MASTERS,

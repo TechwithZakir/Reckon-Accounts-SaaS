@@ -51,7 +51,10 @@ add_to_apps_screen = [
 after_install = "reckon_accounts_saas.install.after_install"
 after_migrate = "reckon_accounts_saas.install.after_migrate"
 
-reckon_saas_modules = ["reckon_accounts_saas.saas_module.get_module_definition"]
+reckon_saas_modules = [
+    "reckon_accounts_saas.saas_module.get_module_definition",
+    "reckon_accounts_saas.saas_module.get_pos_module_definition",
+]
 
 before_request = ["reckon_accounts_saas.desk_guard.restrict_accounts_desk_request"]
 after_request = ["reckon_accounts_saas.desk_guard.redirect_accounts_desk_response"]
@@ -61,7 +64,7 @@ boot_session = "reckon_accounts_saas.simple_forms.boot_session"
 _TENANT = "reckon_accounts_saas.tenant"
 
 permission_query_conditions = {
-    **{doctype: f"{_TENANT}.get_company_document_query" for doctype in _c.COMPANY_DOCTYPES},
+    **{doctype: f"{_TENANT}.get_company_document_query" for doctype in _c.ALL_COMPANY_DOCTYPES},
     **{doctype: f"{_TENANT}.get_owned_master_query" for doctype in _c.OWNED_MASTERS + _c.SHARED_OR_OWNED_MASTERS},
     "Company": f"{_TENANT}.get_company_query",
     "Bin": f"{_TENANT}.get_bin_query",
@@ -69,9 +72,9 @@ permission_query_conditions = {
 }
 
 has_permission = {
-    **{doctype: f"{_TENANT}.has_company_document_permission" for doctype in _c.COMPANY_DOCTYPES},
+    **{doctype: f"{_TENANT}.has_company_document_permission" for doctype in _c.ALL_COMPANY_DOCTYPES},
     **{doctype: f"{_TENANT}.has_owned_master_permission" for doctype in _c.OWNED_MASTERS + _c.SHARED_OR_OWNED_MASTERS},
-    **{doctype: f"{_TENANT}.has_read_only_global_permission" for doctype in _c.READ_ONLY_GLOBALS},
+    **{doctype: f"{_TENANT}.has_read_only_global_permission" for doctype in _c.READ_ONLY_GLOBALS + _c.POS_READ_ONLY_GLOBALS},
     "Company": f"{_TENANT}.has_company_permission",
     "Bin": f"{_TENANT}.has_bin_permission",
     "User": f"{_TENANT}.has_user_permission",
@@ -86,7 +89,7 @@ doc_events = {
             "before_validate": f"{_TENANT}.bind_company_document",
             "validate": f"{_TENANT}.validate_company_document",
         }
-        for doctype in _c.COMPANY_DOCTYPES
+        for doctype in _c.ALL_COMPANY_DOCTYPES
         if doctype not in _LEDGERS
     },
     **{
@@ -96,6 +99,12 @@ doc_events = {
     "Tenant User Assignment": {
         "on_update": "reckon_accounts_saas.access.sync_tenant_user_access",
     },
+}
+
+# Point of Sale reads items through ERPNext queries that skip the Company rule: these wrappers apply it.
+override_whitelisted_methods = {
+    f"erpnext.selling.page.point_of_sale.point_of_sale.{name}": f"reckon_accounts_saas.pos.{name}"
+    for name in ("get_items", "search_for_serial_or_batch_or_barcode_number")
 }
 
 doctype_js = {doctype: "public/js/simple_form.js" for doctype in _forms.ESSENTIAL_FIELDS}

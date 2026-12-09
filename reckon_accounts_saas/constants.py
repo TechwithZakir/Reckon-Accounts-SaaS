@@ -176,6 +176,29 @@ CHILD_DOCTYPES = (
     "Office Expense Payment Setup",
 )
 
+# ReckonBooks POS: a paid add-on module of its own (key ``pos``). ERPNext's Point of Sale runs on these. They are
+# reachable, and the Company rule applies to them, only for a company that bought the add-on (see saas_module).
+POS_MODULE_KEY = "pos"
+POS_PAGES = ("point-of-sale",)
+POS_COMPANY_DOCTYPES = ("POS Profile", "POS Opening Entry", "POS Closing Entry", "POS Invoice", "POS Invoice Merge Log")
+POS_CHILD_DOCTYPES = (
+    "POS Payment Method",
+    "POS Profile User",
+    "POS Item Group",
+    "POS Customer Group",
+    "POS Invoice Item",
+    "POS Invoice Reference",
+    "POS Opening Entry Detail",
+    "POS Closing Entry Detail",
+    "POS Closing Entry Taxes",
+    "Sales Invoice Reference",
+    "Sales Invoice Advance",
+    "Sales Team",
+)
+POS_READ_ONLY_GLOBALS = ("POS Settings", "POS Search Fields", "POS Field")
+# Every document the Company rule covers: the books' own plus the POS add-on's.
+ALL_COMPANY_DOCTYPES = COMPANY_DOCTYPES + POS_COMPANY_DOCTYPES
+
 ALLOWED_DOCTYPES = frozenset(
     COMPANY_DOCTYPES + OWNED_MASTERS + SHARED_OR_OWNED_MASTERS + GLOBAL_DOCTYPES + CHILD_DOCTYPES
 )
@@ -258,4 +281,5 @@ SCOPED_PARAMETERS = {
     "supplier": "Supplier",
     "item_code": "Item",
     "price_list": "Price List",
+    "pos_profile": "POS Profile",
 }

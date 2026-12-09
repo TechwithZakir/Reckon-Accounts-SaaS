@@ -194,7 +194,7 @@ def _assert_scoped_parameters(values, scope: TenantScope) -> None:
 def _belongs_to_tenant(doctype: str, name: str, company: str) -> bool:
     if doctype == "Company":
         return name == company
-    if doctype in {"Warehouse", "Account", "Cost Center"}:
+    if doctype in {"Warehouse", "Account", "Cost Center", "POS Profile"}:
         stored = frappe.db.get_value(doctype, name, "company")
         return stored is None or stored == company  # unknown names fail later, not here
     if not frappe.db.has_column(doctype, MASTER_COMPANY_FIELD):
