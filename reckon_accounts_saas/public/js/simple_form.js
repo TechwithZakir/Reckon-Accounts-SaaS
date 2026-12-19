@@ -1,5 +1,12 @@
 // Lean forms for Accounts SaaS tenant users. See reckon_accounts_saas/simple_forms.py.
-(function () {
+//
+// The leading semicolon is load-bearing. Frappe concatenates every app's doctype_js for a
+// form into one script, and the file before this one may end without a semicolon: crm's
+// erpnext_quotation_prefill.js ends in `})`. Automatic semicolon insertion does not add one
+// before `(`, so the two files joined into `frappe.ui.form.on('Quotation', {...})(function
+// () {...})()` - calling the result of a registration - and the TypeError came out of the
+// form's own setup, so no tab was ever activated and the Quotation form rendered blank.
+;(function () {
     // Frappe loads this file once per doctype form; register the handlers only once.
     if (window.__reckonAccountsSimpleForms) return;
     window.__reckonAccountsSimpleForms = true;
