@@ -95,8 +95,14 @@ def ensure_workspace_sidebar() -> None:
     if not frappe.db.exists("DocType", "Workspace Sidebar"):
         return
     definition = workspace_sidebar_doc()
-    if frappe.db.exists("Workspace Sidebar", WORKSPACE_SIDEBAR):
-        sidebar = frappe.get_doc("Workspace Sidebar", WORKSPACE_SIDEBAR)
+    # Frappe v16 names a Workspace Sidebar from its title, so the name the file asks
+    # for ("Accounts SaaS") is not the name of the record it created ("ReckonBooks").
+    # Look for both, or migrate tries to insert a second rail and hits a duplicate.
+    existing = frappe.db.exists("Workspace Sidebar", WORKSPACE_SIDEBAR) or frappe.db.exists(
+        "Workspace Sidebar", {"title": definition.get("title")}
+    )
+    if existing:
+        sidebar = frappe.get_doc("Workspace Sidebar", existing)
         sidebar.set("items", definition["items"])
         sidebar.header_icon = definition["header_icon"]
         sidebar.title = definition.get("title") or sidebar.title
