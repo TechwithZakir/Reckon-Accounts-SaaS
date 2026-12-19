@@ -28,6 +28,7 @@ def after_install() -> None:
 def after_migrate() -> None:
     setup_roles()
     ensure_master_owner_fields()
+    ensure_office_expense_link_field()
     backfill_contact_owners()
     ensure_workspace_sidebar()
     from reckon_accounts_saas.access import backfill_accounts_users
@@ -70,6 +71,38 @@ def ensure_master_owner_fields() -> None:
                 }
             ).insert(ignore_permissions=True)
             frappe.clear_cache(doctype=doctype)
+
+
+def ensure_office_expense_link_field() -> None:
+    """Add Payment Entry's ``rd_office_expense`` link, which the controller needs.
+
+    The field also ships as a fixture, but fixture sync does not reliably create it:
+    on this site it is still missing after a migrate that reports syncing fixtures,
+    while importing the same file by hand creates it. Without the field the Payment
+    Entry controller cannot tell an Office Expense payment from an ordinary one, so
+    it falls through to ERPNext, which rejects the party-less entry with "Party Type
+    is mandatory" and no office expense can be submitted. Get-or-create, so running
+    it every migrate costs nothing.
+    """
+    if not frappe.db.exists("DocType", "Office Expense"):
+        return
+    if frappe.db.exists("Custom Field", {"dt": "Payment Entry", "fieldname": "rd_office_expense"}):
+        return
+    frappe.get_doc(
+        {
+            "doctype": "Custom Field",
+            "dt": "Payment Entry",
+            "fieldname": "rd_office_expense",
+            "label": "Office Expense",
+            "fieldtype": "Link",
+            "options": "Office Expense",
+            "insert_after": "payment_type",
+            "hidden": 1,
+            "read_only": 1,
+            "no_copy": 1,
+        }
+    ).insert(ignore_permissions=True)
+    frappe.clear_cache(doctype="Payment Entry")
 
 
 def backfill_contact_owners() -> None:

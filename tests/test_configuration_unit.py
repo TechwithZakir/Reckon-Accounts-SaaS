@@ -139,6 +139,19 @@ class NavigationTests(unittest.TestCase):
         # it only helps if it runs before the doctype scripts, so it goes first
         self.assertLess(includes.index("form_on_compat.js"), includes.index("brand.js"))
 
+    def test_migrate_creates_the_office_expense_link_field(self):
+        """Without Payment Entry's rd_office_expense field the controller cannot tell an
+        Office Expense payment from an ordinary one, so ERPNext rejects the party-less
+        entry and nothing can be submitted. Fixture sync does not reliably create it."""
+        source = (APP / "install.py").read_text(encoding="utf-8")
+        self.assertIn("def ensure_office_expense_link_field()", source)
+        after_migrate = source[source.index("def after_migrate()"):source.index("def setup_roles()")]
+        self.assertIn("ensure_office_expense_link_field()", after_migrate)
+        # and it must stay get-or-create, since it runs on every migrate
+        body = source[source.index("def ensure_office_expense_link_field()"):]
+        body = body[: body.index("def backfill_contact_owners()")]
+        self.assertIn('frappe.db.exists("Custom Field"', body)
+
     def test_scripts_shared_with_other_apps_start_with_a_semicolon(self):
         """Frappe concatenates every app's doctype_js for a form into one script, and the
         file before ours may end without a semicolon - crm's quotation prefill ends in a
@@ -147,7 +160,7 @@ class NavigationTests(unittest.TestCase):
         for name in ("simple_form.js",):
             with self.subTest(script=name):
                 body = (APP / "public/js" / name).read_text(encoding="utf-8")
-                code = [l for l in body.splitlines() if l.strip() and not l.strip().startswith("//")]
+                code = [x for x in body.splitlines() if x.strip() and not x.strip().startswith("//")]
                 self.assertTrue(code[0].startswith(";"), f"{name} must not open with a bare paren")
 
     def test_the_office_expense_form_does_not_chain_finally(self):
