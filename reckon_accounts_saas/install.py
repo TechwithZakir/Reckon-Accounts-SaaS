@@ -31,6 +31,7 @@ def after_migrate() -> None:
     ensure_office_expense_link_field()
     backfill_contact_owners()
     ensure_workspace_sidebar()
+    ensure_custom_sidebar()
     from reckon_accounts_saas.access import backfill_accounts_users
 
     backfill_accounts_users()
@@ -159,3 +160,57 @@ def workspace_sidebar_doc() -> dict:
         if item["type"] != "Link" or frappe.db.exists(item["link_type"], item["link_to"])
     ]
     return definition
+
+
+# What a hidden reference row keeps of the base item it stands for.
+REFERENCE_KEYS = ("type", "label", "link_type", "link_to", "url", "filters")
+
+
+def _computed_base() -> tuple[list[dict], object]:
+    """Frappe 16 builds a base sidebar from the module's own contents. None before 16."""
+    try:
+        from frappe.desk.doctype.sidebar.sidebar import get_computed_base, item_key
+    except ImportError:
+        return [], None
+    return list((get_computed_base(MODULE) or {}).get("rows") or []), item_key
+
+
+def ensure_custom_sidebar() -> None:
+    """Write the rail into the model Frappe 16 actually reads: Sidebar / Custom Sidebar.
+
+    ``Workspace Sidebar`` is the archive format. Frappe 16 converts it to the live model in the
+    one-time patch ``frappe.patches.v16_0.convert_custom_sidebars``, and a fresh site logs that
+    patch at install, long before this app's rows exist - so they were never converted. With no
+    Sidebar record the desk falls back to the computed base, which is why ReckonBooks showed only
+    Office Expense, its settings and a Pages heading instead of the 46 items shipped here.
+
+    The shipped file stays the single source of truth; this only mirrors it into the live model.
+    """
+    if not frappe.db.exists("DocType", "Custom Sidebar"):
+        return
+
+    definition = workspace_sidebar_doc()
+    items = [dict(item, added=1) for item in definition["items"]]
+
+    base_rows, key_of = _computed_base()
+    if key_of:
+        ours = {key_of(row) for row in items}
+        for base in base_rows:
+            key = key_of(base)
+            if key in ours:
+                continue
+            row = {field: base.get(field) for field in REFERENCE_KEYS if base.get(field)}
+            row.update({"key": key, "hidden": 1, "added": 0, "child": int(base.get("child") or 0)})
+            items.append(row)
+
+    existing = frappe.db.get_value("Custom Sidebar", {"module": MODULE, "user": ["is", "not set"]}, "name")
+    if existing:
+        sidebar = frappe.get_doc("Custom Sidebar", existing)
+        sidebar.set("sidebar_items", [])
+    else:
+        sidebar = frappe.get_doc({"doctype": "Custom Sidebar", "module": MODULE})
+    sidebar.label = definition.get("title") or MODULE
+    sidebar.header_icon = definition.get("header_icon") or "accounting"
+    for row in items:
+        sidebar.append("sidebar_items", row)
+    sidebar.save(ignore_permissions=True) if existing else sidebar.insert(ignore_permissions=True)

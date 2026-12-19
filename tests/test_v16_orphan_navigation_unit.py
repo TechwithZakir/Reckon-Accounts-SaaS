@@ -94,5 +94,54 @@ class AfterMigrateUsesTheFileTests(unittest.TestCase):
         ctx.frappe.get_doc.assert_not_called()
 
 
+class LiveSidebarModelTests(unittest.TestCase):
+    """``Workspace Sidebar`` is only the archive. Frappe 16 reads Sidebar / Custom Sidebar.
+
+    The conversion is a one-time patch, which a fresh site logs at install - long before this
+    app's rows exist - so they were never converted and ReckonBooks showed only the computed
+    base: Office Expense, its settings and a Pages heading, instead of the shipped 46 items.
+    """
+
+    def test_after_migrate_writes_the_live_model_too(self):
+        import inspect
+
+        with app_modules("install") as (_ctx, (install,)):
+            self.assertIn("ensure_custom_sidebar()", inspect.getsource(install.after_migrate))
+
+    def test_a_missing_custom_sidebar_is_built_from_the_same_file(self):
+        with app_modules("install") as (ctx, (install,)):
+            ctx.frappe.db.exists.return_value = True
+            ctx.frappe.db.get_value.return_value = None
+            sidebar = Mock()
+            ctx.frappe.get_doc.return_value = sidebar
+            install.ensure_custom_sidebar()
+            shipped = json.loads(install.SIDEBAR_FILE.read_text(encoding="utf-8"))
+            created = ctx.frappe.get_doc.call_args.args[0]
+            rows = [call.args[1] for call in sidebar.append.call_args_list]
+        self.assertEqual(created, {"doctype": "Custom Sidebar", "module": install.MODULE})
+        self.assertEqual(sidebar.label, shipped["title"])
+        self.assertEqual(len(rows), len(shipped["items"]))
+        # Frappe counts only rows marked added as items of their own; the rest are references.
+        self.assertTrue(all(row["added"] == 1 for row in rows))
+        self.assertEqual(rows[0]["label"], "Home")
+        sidebar.insert.assert_called_once()
+
+    def test_an_existing_custom_sidebar_has_its_rows_replaced(self):
+        with app_modules("install") as (ctx, (install,)):
+            ctx.frappe.db.exists.return_value = True
+            ctx.frappe.db.get_value.return_value = "Custom Sidebar-1"
+            sidebar = Mock()
+            ctx.frappe.get_doc.return_value = sidebar
+            install.ensure_custom_sidebar()
+        sidebar.set.assert_called_once_with("sidebar_items", [])
+        sidebar.save.assert_called_once()
+        sidebar.insert.assert_not_called()
+
+    def test_a_site_without_the_live_model_is_left_alone(self):
+        with app_modules("install") as (ctx, (install,)):
+            ctx.frappe.db.exists.return_value = None
+            install.ensure_custom_sidebar()
+        ctx.frappe.get_doc.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
