@@ -34,7 +34,12 @@ app_icon_route = _c.HOME_ROUTE
 
 required_apps = ["frappe", "erpnext", "reckon_saas_platform"]
 
-app_include_js = [f"/assets/reckon_accounts_saas/js/brand.js?v={_asset_version('js', 'brand.js')}"]
+app_include_js = [
+    # Must load before any doctype script: it repairs frappe.ui.form.on for ERPNext's
+    # multi-event registrations, without which the Quotation form will not render.
+    f"/assets/reckon_accounts_saas/js/form_on_compat.js?v={_asset_version('js', 'form_on_compat.js')}",
+    f"/assets/reckon_accounts_saas/js/brand.js?v={_asset_version('js', 'brand.js')}",
+]
 
 add_to_apps_screen = [
     {

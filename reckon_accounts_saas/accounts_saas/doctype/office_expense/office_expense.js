@@ -64,7 +64,7 @@ frappe.ui.form.on("Office Expense Item", {
 function loadOfficeExpenseDefaults(frm) {
   if (frm.__officeExpenseDefaultsLoading || frm.__officeExpenseDefaultsLoaded) return;
   frm.__officeExpenseDefaultsLoading = true;
-  frappe
+  const pending = frappe
     .call({
       method: "reckon_accounts_saas.office_expense.get_office_expense_defaults",
       args: { company: frm.doc.company || null },
@@ -89,10 +89,21 @@ function loadOfficeExpenseDefaults(frm) {
         row.cost_center = frm.doc.cost_center || settings.default_cost_center;
         frm.refresh_field("items");
       }
-    })
-    .finally(() => {
-      frm.__officeExpenseDefaultsLoading = false;
     });
+
+  // frappe.call hands back a jQuery promise, and jQuery's .then() returns one too:
+  // it has .always() but no .finally(), so chaining .finally() here threw on every
+  // refresh of this form and the flag was never cleared.
+  const clearFlag = () => {
+    frm.__officeExpenseDefaultsLoading = false;
+  };
+  if (typeof pending.always === "function") {
+    pending.always(clearFlag);
+  } else if (typeof pending.finally === "function") {
+    pending.finally(clearFlag);
+  } else {
+    pending.then(clearFlag, clearFlag);
+  }
 }
 
 function updateOfficeExpenseTotal(frm) {

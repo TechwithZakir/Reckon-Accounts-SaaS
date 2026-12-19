@@ -179,12 +179,15 @@ class SeedTests(unittest.TestCase):
         defaults.assert_called_once_with("Acme")
         self.assertEqual(result["created"], ["Account: Office Rent - ACM", "Office Expense Settings"])
 
-    def test_office_expense_seed_comes_from_reckon_accounts(self):
+    def test_office_expense_seed_comes_from_this_app(self):
+        """The feature moved here, so nothing may reach back into reckon_accounts."""
         source = (REPO_ROOT / "reckon_accounts_saas" / "seed.py").read_text(encoding="utf-8")
-        self.assertIn("from reckon_accounts.office_expense_setup import ensure_office_expense_defaults", source)
+        self.assertIn(
+            "from reckon_accounts_saas.office_expense_setup import ensure_office_expense_defaults", source
+        )
         hooks = (REPO_ROOT / "reckon_accounts_saas" / "hooks.py").read_text(encoding="utf-8")
         required = next(line for line in hooks.splitlines() if line.startswith("required_apps"))
-        self.assertIn('"reckon_accounts"', required)
+        self.assertNotIn('"reckon_accounts"', required)
 
 
 class HomeTests(unittest.TestCase):

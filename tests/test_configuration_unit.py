@@ -56,13 +56,16 @@ class HooksTests(unittest.TestCase):
                 "add_to_apps_screen", "after_install", "after_migrate", "reckon_saas_modules", "before_request",
                 "after_request", "get_website_user_home_page", "boot_session", "permission_query_conditions",
                 "has_permission", "doc_events", "doctype_js", "fixtures", "app_include_js", "override_whitelisted_methods",
+                "override_doctype_class",
             }
             public = {name for name in vars(hooks) if not name.startswith("_") and name != "annotations"}
             self.assertEqual(public - known, set())
 
-    def test_requires_platform_and_reckon_accounts(self):
+    def test_requires_erpnext_and_the_platform_but_not_reckon_accounts(self):
+        """Office Expense moved into this app, so reckon_accounts is no longer a dependency."""
         with app_modules("hooks") as (_ctx, (hooks,)):
-            self.assertTrue({"erpnext", "reckon_saas_platform", "reckon_accounts"} <= set(hooks.required_apps))
+            self.assertTrue({"erpnext", "reckon_saas_platform"} <= set(hooks.required_apps))
+            self.assertNotIn("reckon_accounts", hooks.required_apps)
 
 
 class ModuleDefinitionTests(unittest.TestCase):
@@ -120,6 +123,28 @@ class NavigationTests(unittest.TestCase):
             self.assertEqual(data["module"], "Accounts SaaS")
             self.assertIn(roles, {r["role"] for r in data["roles"]})
             self.assertTrue((APP / "accounts_saas/page" / page / f"{page}.js").exists())
+
+    def test_the_desk_loads_the_form_on_shim_before_anything_else(self):
+        """ERPNext registers one handler for several events by passing frappe.ui.form.on a
+        fourth argument. The API takes three, so an event name is stored as the handler and
+        calling it throws out of the form's render: the Quotation form stays blank."""
+        shim = APP / "public/js/form_on_compat.js"
+        self.assertTrue(shim.exists())
+        source = shim.read_text(encoding="utf-8")
+        self.assertIn("arguments.length > 3", source)
+        self.assertIn('typeof fn === "function"', source)
+
+        hooks = (APP / "hooks.py").read_text(encoding="utf-8")
+        includes = hooks[hooks.index("app_include_js"):hooks.index("add_to_apps_screen")]
+        # it only helps if it runs before the doctype scripts, so it goes first
+        self.assertLess(includes.index("form_on_compat.js"), includes.index("brand.js"))
+
+    def test_the_office_expense_form_does_not_chain_finally(self):
+        """frappe.call hands back a jQuery promise, whose .then() has .always() but no
+        .finally(); chaining one threw on every refresh of the form."""
+        js = (APP / "accounts_saas/doctype/office_expense/office_expense.js").read_text(encoding="utf-8")
+        self.assertNotIn(".finally(()", js)
+        self.assertIn('typeof pending.always === "function"', js)
 
     def test_home_page_quick_links_are_reachable(self):
         js = (APP / "accounts_saas/page/accounts_home/accounts_home.js").read_text(encoding="utf-8")
