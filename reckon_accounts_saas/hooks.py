@@ -32,7 +32,7 @@ app_icon_url = app_logo_url
 app_icon_title = "ReckonBooks"
 app_icon_route = _c.HOME_ROUTE
 
-required_apps = ["frappe", "erpnext", "reckon_saas_platform", "reckon_accounts"]
+required_apps = ["frappe", "erpnext", "reckon_saas_platform"]
 
 app_include_js = [f"/assets/reckon_accounts_saas/js/brand.js?v={_asset_version('js', 'brand.js')}"]
 
@@ -47,6 +47,11 @@ add_to_apps_screen = [
         "sequence_id": 15,
     }
 ]
+
+# Office Expense books its payment through the Payment Entry controller.
+override_doctype_class = {
+    "Payment Entry": "reckon_accounts_saas.overrides.payment_entry.PaymentEntry",
+}
 
 after_install = "reckon_accounts_saas.install.after_install"
 after_migrate = "reckon_accounts_saas.install.after_migrate"
@@ -109,4 +114,7 @@ override_whitelisted_methods = {
 
 doctype_js = {doctype: "public/js/simple_form.js" for doctype in _forms.ESSENTIAL_FIELDS}
 
-fixtures = [{"dt": "Role", "filters": [["name", "in", list(_c.SAAS_ROLES)]]}]
+fixtures = [
+    {"dt": "Role", "filters": [["name", "in", list(_c.SAAS_ROLES)]]},
+    {"dt": "Custom Field", "filters": [["name", "in", ["Payment Entry-rd_office_expense"]]]},
+]
