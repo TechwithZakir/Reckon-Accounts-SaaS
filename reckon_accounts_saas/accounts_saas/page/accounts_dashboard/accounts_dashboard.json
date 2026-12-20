@@ -1,0 +1,26 @@
+{
+ "doctype": "Page",
+ "icon": "dashboard",
+ "module": "Accounts SaaS",
+ "name": "accounts-dashboard",
+ "page_name": "accounts-dashboard",
+ "roles": [
+  {
+   "role": "Reckon Accounts SaaS Admin"
+  },
+  {
+   "role": "Reckon Accounts SaaS Manager"
+  },
+  {
+   "role": "Reckon Accounts SaaS Accountant"
+  },
+  {
+   "role": "Reckon Vendor Superuser"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Accounts Dashboard"
+}

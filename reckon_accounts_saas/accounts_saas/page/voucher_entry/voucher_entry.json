@@ -1,0 +1,32 @@
+{
+ "doctype": "Page",
+ "icon": "receipt",
+ "module": "Accounts SaaS",
+ "name": "voucher-entry",
+ "page_name": "voucher-entry",
+ "roles": [
+  {
+   "role": "Reckon Accounts SaaS Admin"
+  },
+  {
+   "role": "Reckon Accounts SaaS Manager"
+  },
+  {
+   "role": "Reckon Accounts SaaS Accountant"
+  },
+  {
+   "role": "Reckon Accounts SaaS Sales User"
+  },
+  {
+   "role": "Reckon Accounts SaaS Purchase User"
+  },
+  {
+   "role": "Reckon Vendor Superuser"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Voucher Entry"
+}
