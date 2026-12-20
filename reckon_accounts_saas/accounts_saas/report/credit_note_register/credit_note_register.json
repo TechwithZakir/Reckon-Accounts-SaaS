@@ -1,0 +1,31 @@
+{
+ "doctype": "Report",
+ "name": "Credit Note Register",
+ "report_name": "Credit Note Register",
+ "ref_doctype": "GL Entry",
+ "module": "Accounts SaaS",
+ "is_standard": "Yes",
+ "report_type": "Script Report",
+ "disabled": 0,
+ "prepared_report": 0,
+ "add_total_row": 0,
+ "roles": [
+  {
+   "role": "Reckon Accounts SaaS Admin"
+  },
+  {
+   "role": "Reckon Accounts SaaS Manager"
+  },
+  {
+   "role": "Reckon Accounts SaaS Accountant"
+  },
+  {
+   "role": "Reckon Vendor Superuser"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "filters": [],
+ "columns": []
+}

@@ -19,7 +19,25 @@ APP = Path(REPO_ROOT) / "reckon_accounts_saas"
 SIDEBAR = APP / "workspace_sidebar" / "accounts_saas.json"
 PORTED_PAGES = ("voucher_entry", "accounts_dashboard")
 PORTED_REPORTS = ("cash_book", "party_ledger")
-OUR_REPORTS = {"Cash Book", "Party Ledger"}
+
+
+def shipped_reports():
+    """Report names this app ships, read from the report files themselves."""
+    return {
+        json.loads(open(j, encoding="utf-8").read())["name"]
+        for j in (APP / "accounts_saas" / "report").rglob("*.json")
+    }
+
+
+def expected_reports():
+    """The names constants.py already promised, long before any of them shipped."""
+    tree = ast.parse(open(APP / "constants.py", encoding="utf-8").read())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(
+            getattr(t, "id", None) == "RECKON_ACCOUNTS_REPORTS" for t in node.targets
+        ):
+            return {e.value for e in node.value.elts}
+    raise AssertionError("RECKON_ACCOUNTS_REPORTS is gone from constants.py")
 # ERPNext ships this one; the rail links to it without this app owning it.
 FOREIGN_PAGES = {"point-of-sale"}
 
@@ -71,8 +89,13 @@ class PortedAssetsTests(unittest.TestCase):
         for link in links():
             if link["link_type"] == "Page" and link["link_to"] not in FOREIGN_PAGES:
                 self.assertIn(link["link_to"], own_pages, link["label"])
-            elif link["link_type"] == "Report" and link["link_to"] in OUR_REPORTS:
+            elif link["link_type"] == "Report" and link["link_to"] in expected_reports():
                 self.assertIn(link["link_to"], own_reports, link["label"])
+
+    def test_every_report_the_app_promises_is_shipped(self):
+        """constants.py named 25 reports as this app's own while it shipped none of them, so
+        the Accounts Dashboard asked for General Ledger Custom and got "Report not found"."""
+        self.assertEqual(sorted(expected_reports() - shipped_reports()), [])
 
     def test_the_ported_files_are_all_present(self):
         for page in PORTED_PAGES:
@@ -120,9 +143,10 @@ class NoDependencyOnTheOldAppTests(unittest.TestCase):
                     offenders.append((path.relative_to(REPO_ROOT).as_posix(), ref))
         self.assertEqual(offenders, [])
 
-    def test_no_page_asset_calls_the_old_apps_endpoints(self):
+    def test_no_client_asset_calls_the_old_apps_endpoints(self):
         offenders = []
-        for path in (APP / "accounts_saas" / "page").rglob("*.js"):
+        assets = list((APP / "accounts_saas").rglob("*.js")) + list((APP / "public").rglob("*.js"))
+        for path in assets:
             text = open(path, encoding="utf-8").read()
             if "reckon_accounts." in text.replace("reckon_accounts_saas.", ""):
                 offenders.append(path.name)
